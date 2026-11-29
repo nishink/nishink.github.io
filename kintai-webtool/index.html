@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>勤怠ノート | ローカル勤怠ツール</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="勤怠ノート ホーム">
+          <span class="brand-mark" aria-hidden="true">時</span>
+          <span>
+            <strong>勤怠ノート</strong>
+            <small>LOCAL ATTENDANCE TOOL</small>
+          </span>
+        </a>
+        <div class="privacy-chip">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          この端末だけで処理
+        </div>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">PERSONAL WORKSPACE</p>
+          <h1>月ごとの勤怠を、一覧で記録。</h1>
+          <p class="intro-copy">
+            ファイルを読み込んで編集し、必要なときにダウンロード。サーバーへの送信や自動保存は行いません。
+          </p>
+        </div>
+        <div class="storage-notice">
+          <span class="notice-icon" aria-hidden="true">↘</span>
+          <span><strong>ファイルで管理</strong><small>タブを閉じると編集内容は消えます</small></span>
+        </div>
+      </section>
+
+      <section class="file-panel" aria-label="勤怠ファイル">
+        <div class="file-panel-copy">
+          <span class="section-icon" aria-hidden="true">▤</span>
+          <div>
+            <h2>勤怠ファイル</h2>
+            <p id="file-status" aria-live="polite">新しい記録を作成中。ダウンロードして保存してください。</p>
+          </div>
+        </div>
+        <div class="file-actions">
+          <label class="button button-secondary file-picker">
+            <span aria-hidden="true">↑</span> ファイルを読み込む
+            <input id="file-input" type="file" accept=".json,.csv,application/json,text/csv" />
+          </label>
+          <button id="export-csv" class="button button-secondary" type="button">CSVで保存</button>
+          <button id="export-json" class="button button-primary" type="button">JSONで保存</button>
+        </div>
+      </section>
+
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+      <section class="profile-panel" aria-label="社員情報">
+        <div class="profile-heading">
+          <div>
+            <p class="eyebrow">PROFILE</p>
+            <h2>社員情報</h2>
+          </div>
+          <span class="optional-label">任意</span>
+        </div>
+        <div class="profile-fields">
+          <label>
+            <span>社員番号</span>
+            <input id="employee-id" type="text" autocomplete="off" placeholder="例：A-001" />
+          </label>
+          <label>
+            <span>氏名</span>
+            <input id="employee-name" type="text" autocomplete="off" placeholder="例：山田 花子" />
+          </label>
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="月間サマリー">
+        <article class="summary-card">
+          <span class="summary-icon work-icon" aria-hidden="true">✓</span>
+          <div><p>出勤日数</p><strong id="summary-workdays">0<span>日</span></strong></div>
+          <small>今月の出勤</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon hours-icon" aria-hidden="true">◷</span>
+          <div><p>総勤務時間</p><strong id="summary-hours">0.0<span>時間</span></strong></div>
+          <small>始業・終業と休日勤務</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon overtime-icon" aria-hidden="true">↗</span>
+          <div><p>残業時間</p><strong id="summary-overtime">0.0<span>時間</span></strong></div>
+          <small>時間外の合計</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon night-icon" aria-hidden="true">☾</span>
+          <div><p>深夜時間</p><strong id="summary-night">0.0<span>時間</span></strong></div>
+          <small>今月の合計</small>
+        </article>
+        <article class="summary-card">
+          <span class="summary-icon leave-icon" aria-hidden="true">✳</span>
+          <div><p>有休取得</p><strong id="summary-leave">0<span>日</span></strong></div>
+          <small>今月の取得日数</small>
+        </article>
+      </section>
+
+      <details class="settings-panel">
+        <summary>
+          <span>
+            <strong>勤怠の計算設定</strong>
+            <small>所定時間・休憩・深夜時間帯を設定</small>
+          </span>
+          <span class="settings-toggle" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="settings-fields">
+          <label>
+            <span>所定始業時刻</span>
+            <input id="standard-start" type="time" value="09:00" />
+          </label>
+          <label>
+            <span>所定終業時刻</span>
+            <input id="standard-end" type="time" value="17:30" />
+          </label>
+          <label>
+            <span>休憩時間（分）</span>
+            <input id="break-minutes" type="number" min="0" max="720" step="5" value="60" />
+          </label>
+          <label>
+            <span>深夜時間の開始</span>
+            <input id="night-start" type="time" value="22:00" />
+          </label>
+          <label>
+            <span>深夜時間の終了</span>
+            <input id="night-end" type="time" value="05:00" />
+          </label>
+        </div>
+        <p class="settings-note">初期設定：所定 9:00〜17:30、休憩 60 分、深夜 22:00〜翌 5:00。設定は勤怠ファイルに含めて保存します。</p>
+      </details>
+
+      <section class="calendar-panel month-panel">
+          <div class="calendar-toolbar">
+            <div>
+              <p class="eyebrow">ATTENDANCE</p>
+              <h2>月間勤怠表</h2>
+            </div>
+            <div class="month-switcher" aria-label="表示月">
+              <button id="previous-month" class="icon-button" type="button" aria-label="前の月">‹</button>
+              <strong id="month-label"></strong>
+              <button id="next-month" class="icon-button" type="button" aria-label="次の月">›</button>
+            </div>
+          </div>
+          <p class="table-hint">各日の欄に直接入力できます。入力内容はダウンロードするまでファイルに保存されません。</p>
+          <div class="attendance-table-wrap" role="region" aria-label="月間勤怠表。横にスクロールできます" tabindex="0">
+            <table class="attendance-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="date-column">日付</th>
+                  <th scope="col" class="status-column">区分</th>
+                  <th scope="col">始業時刻</th>
+                  <th scope="col">終業時刻</th>
+                  <th scope="col" class="content-column">所定外等勤務内容</th>
+                  <th scope="col">時間外<br />開始時刻</th>
+                  <th scope="col">時間外<br />終了時刻</th>
+                  <th scope="col">残業時間<br /><small>(時間)</small></th>
+                  <th scope="col">深夜時間<br /><small>(時間)</small></th>
+                  <th scope="col">休日勤務<br />始業時刻</th>
+                  <th scope="col">休日勤務<br />終業時刻</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-rows"></tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="6">月合計</th>
+                  <td id="table-overtime-total">0.0</td>
+                  <td id="table-night-total">0.0</td>
+                  <td colspan="3"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+      </section>
+
+      <footer class="footer-note">
+        <span aria-hidden="true">ⓘ</span>
+        <p>勤怠データはこのページを開いている間だけメモリ上で扱います。ダウンロードしたファイルはご自身で安全に保管してください。</p>
+      </footer>
+    </main>
+  </body>
+</html>
